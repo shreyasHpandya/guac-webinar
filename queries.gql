@@ -1,0 +1,221 @@
+# Welcome to GraphiQL
+#
+# GraphiQL is an in-browser tool for writing, validating, and
+# testing GraphQL queries.
+#
+# Type queries into this side of the screen, and you will see intelligent
+# typeaheads aware of the current GraphQL type schema and live syntax and
+# validation errors highlighted within the text.
+#
+# GraphQL queries typically start with a "{" character. Lines that start
+# with a # are ignored.
+#
+# An example GraphQL query might look like:
+#
+#     {
+#       field(arg: "value") {
+#         subField
+#       }
+#     }
+#
+# Keyboard shortcuts:
+#
+#   Prettify query:  Shift-Ctrl-P (or press the prettify button)
+#
+#  Merge fragments:  Shift-Ctrl-M (or press the merge button)
+#
+#        Run Query:  Ctrl-Enter (or press the play button)
+#
+#    Auto Complete:  Ctrl-Space (or just start typing)
+#
+
+
+
+query ListAllPkg {
+  packages(pkgSpec: {}) {
+    id
+  type
+  namespaces {
+    id
+    namespace
+    names {
+      id
+      name
+      versions {
+        id
+        purl
+        version
+        qualifiers {
+          key
+          value
+        }
+        subpath
+      }
+    }
+  }
+  }
+}
+
+query IsDependency {
+  IsDependency(isDependencySpec: { package: { type:"guac", namespace: "spdx/k8s.gcr.io", name: "kube-proxy-v1.24.1"  }}) {
+    dependencyPackage {
+      type
+      namespaces {
+        namespace
+        names {
+          name
+        }
+      }
+    }
+  }
+}
+
+query Find {
+  findSoftware(searchText: "ssl") {
+    __typename
+    ... on Package {
+      type
+      namespaces {
+        namespace
+        names {
+          name
+          versions{
+            version
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment allPkgTree on Package {
+  id
+  type
+  namespaces {
+    id
+    namespace
+    names {
+      id
+      name
+      versions {
+        id
+        version
+        qualifiers {
+          key
+          value
+        }
+        subpath
+      }
+    }
+  }
+}
+
+query PkgQLibSSL {
+  packages(pkgSpec: {name: "libssl1.1"}) {
+    ...allPkgTree
+  }
+}
+
+fragment allHasSBOMTree on HasSBOM {
+  id
+  subject {
+    __typename
+    ... on Package {
+      id
+      type
+      namespaces {
+        id
+        namespace
+        names {
+          id
+          name
+          versions {
+            id
+            version
+            qualifiers {
+              key
+              value
+            }
+            subpath
+          }
+        }
+      }
+    }
+    ... on Artifact {
+      id
+      algorithm
+      digest
+    }
+  }
+  uri
+  algorithm
+  digest
+  downloadLocation
+  origin
+  collector
+  knownSince
+  documentRef
+}
+
+query AllSboms {
+  HasSBOM(hasSBOMSpec: {}) {
+    ...allHasSBOMTree
+  }
+}
+
+
+fragment allSrcTree on Source {
+  id
+  type
+  namespaces {
+    id
+    namespace
+    names {
+      id
+      name
+      tag
+      commit
+    }
+  }
+}
+
+fragment allVulnerabilityTree on Vulnerability {
+  id
+  type
+  vulnerabilityIDs {
+    id
+    vulnerabilityID
+  }
+}
+
+query OSV {
+  vulnerabilities(vulnSpec: { type: "osv" }) {
+    ...allVulnerabilityTree
+  }
+}
+
+fragment allCertifyScorecardTree on CertifyScorecard {
+  id
+  source {
+    ...allSrcTree
+  }
+  scorecard {
+    timeScanned
+    aggregateScore
+    checks {
+      check
+      score
+    }
+    scorecardVersion
+    scorecardCommit
+    origin
+    collector
+    documentRef
+  }
+}
+
+query Scorecard {
+  scorecards(scorecardSpec: {}) {
+    ...allCertifyScorecardTree
+  }
+}
